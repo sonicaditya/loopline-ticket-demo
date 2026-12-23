@@ -102,7 +102,7 @@ String linesAt(int station) => {
         if (line.stops.contains(stations[station])) line.group,
     }.join(', ');
 
-bool matches(int station, String query) {
+bool stationMatches(int station, String query) {
   final q = query.trim().toLowerCase();
   final name = stations[station];
   return name.toLowerCase().contains(q) ||

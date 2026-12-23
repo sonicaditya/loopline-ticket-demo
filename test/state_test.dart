@@ -55,7 +55,7 @@ void main() {
   });
 
   test('old names still find their stations', () {
-    expect(matches(stationId('CSMT'), 'VT'), isTrue);
-    expect(matches(stationId('Prabhadevi'), 'Elphinstone'), isTrue);
+    expect(stationMatches(stationId('CSMT'), 'VT'), isTrue);
+    expect(stationMatches(stationId('Prabhadevi'), 'Elphinstone'), isTrue);
   });
 }

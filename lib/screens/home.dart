@@ -179,7 +179,7 @@ class _StationPickerState extends State<StationPicker> {
         ? (List.generate(stations.length, (i) => i)
           ..sort((a, b) => stations[a].compareTo(stations[b])))
         : stationsIn(_group!);
-    final found = all.where((i) => matches(i, _query)).toList();
+    final found = all.where((i) => stationMatches(i, _query)).toList();
     return FractionallySizedBox(
       heightFactor: 0.9,
       child: Column(
