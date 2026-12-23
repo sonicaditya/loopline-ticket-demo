@@ -59,7 +59,7 @@ class DemoFrame extends StatelessWidget {
               child: Padding(
                 padding: EdgeInsets.symmetric(vertical: 6),
                 child: Text(
-                  'Demo app, fictional railway',
+                  'Demo app, not a real railway',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.white, fontSize: 13),
                 ),

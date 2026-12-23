@@ -1,17 +1,8 @@
 import 'package:flutter/material.dart';
 
-const stations = [
-  'Harbour Gate',
-  'Tidewell',
-  'Mill Street',
-  'Copperfield',
-  'Union Square',
-  'Larkspur',
-  'Observatory',
-  'Fernhill',
-  'Stadium East',
-  'Skyport',
-];
+import 'network.dart';
+
+export 'network.dart';
 
 const wallet = 'Loopline wallet';
 const liveDuration = Duration(minutes: 5);
@@ -71,7 +62,7 @@ class Ticket {
 
 class AppState extends ChangeNotifier {
   bool isPass = false;
-  int from = 1, to = 6;
+  int from = stationId('Dadar'), to = stationId('Andheri');
   String train = 'Standard';
   String trip = 'One way';
   String passLength = 'Monthly';
@@ -81,7 +72,11 @@ class AppState extends ChangeNotifier {
   String? payment;
   double balance = 120;
   final List<Ticket> tickets = [];
-  List<Trip> recent = const [Trip(1, 6), Trip(4, 9), Trip(2, 4)];
+  List<Trip> recent = [
+    Trip(stationId('Borivali'), stationId('Churchgate')),
+    Trip(stationId('Thane'), stationId('CSMT')),
+    Trip(stationId('Bandra'), stationId('Vashi')),
+  ];
   int _nextId = 1042;
 
   void update(VoidCallback change) {
@@ -89,10 +84,21 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  int get stops => (from - to).abs();
+  (int, int)? _routeKey;
+  TrainRoute _route = const TrainRoute([], []);
+
+  TrainRoute get route {
+    if (_routeKey != (from, to)) {
+      _routeKey = (from, to);
+      _route = findRoute(from, to);
+    }
+    return _route;
+  }
+
+  int get stops => route.stops;
 
   double get fare {
-    double one = 5.0 + 5 * (stops / 2).ceil();
+    double one = 5.0 + 5 * (stops / 6).ceil();
     if (train == 'Air-conditioned') one *= 3;
     if (travelClass == 'First') one *= 4;
     if (isPass) return one * (passLength == 'Monthly' ? 20 : 54);

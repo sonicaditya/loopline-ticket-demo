@@ -1,7 +1,8 @@
 # Loopline
 
-A demo train ticket app built in Flutter. Loopline is a fictional railway: the
-stations, fares and payments are samples, and tickets are not valid for travel.
+A demo train ticket app built in Flutter, using Mumbai's suburban station names.
+Loopline is a made-up brand with no link to Indian Railways. Fares and payments
+are samples, and tickets are not valid for travel.
 
 ## Run it
 
@@ -23,7 +24,8 @@ GitHub Pages. Once per repo, set **Settings > Pages > Source** to
 ## Where things are
 
 - `lib/palette.dart`: brand colours
-- `lib/state.dart`: stations, fares, tickets and the 5-minute timer
+- `lib/network.dart`: stations, lines and route finding
+- `lib/state.dart`: fares, tickets and the 5-minute timer
 - `lib/screens/`: home, options, payment and ticket
 - `lib/demo_qr.dart`: the QR code, the same for every ticket
 

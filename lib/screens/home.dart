@@ -39,12 +39,12 @@ class HomeScreen extends StatelessWidget {
       bottom: nav,
       children: [
         Semantics(
-          label: 'Line map from ${stations[state.from]} '
+          label: 'Route map from ${stations[state.from]} '
               'to ${stations[state.to]}',
           child: Container(
             color: Palette.red,
             height: 140,
-            child: CustomPaint(painter: _LineMap(state.from, state.to)),
+            child: CustomPaint(painter: _LineMap(state.route)),
           ),
         ),
         const SizedBox(height: 18),
@@ -170,13 +170,16 @@ class StationPicker extends StatefulWidget {
 
 class _StationPickerState extends State<StationPicker> {
   String _query = '';
+  String? _group;
 
   @override
   Widget build(BuildContext context) {
-    final matches = [
-      for (var i = 0; i < stations.length; i++)
-        if (stations[i].toLowerCase().contains(_query.toLowerCase())) i,
-    ];
+    final palette = Palette.of(context);
+    final all = _group == null
+        ? (List.generate(stations.length, (i) => i)
+          ..sort((a, b) => stations[a].compareTo(stations[b])))
+        : stationsIn(_group!);
+    final found = all.where((i) => matches(i, _query)).toList();
     return FractionallySizedBox(
       heightFactor: 0.9,
       child: Column(
@@ -193,23 +196,43 @@ class _StationPickerState extends State<StationPicker> {
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: ListView(
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
+            child: Row(
               children: [
-                for (final i in matches)
-                  ListRow(
-                    title: stations[i],
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).pop(i),
-                  ),
-                if (matches.isEmpty)
-                  const Gutter(
-                    top: 20,
-                    child: Text('No station matches that name.'),
+                for (final group in [null, ...lineGroups])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(group ?? 'All'),
+                      selected: _group == group,
+                      showCheckmark: false,
+                      selectedColor: Palette.plum,
+                      labelStyle: TextStyle(
+                        color: _group == group ? Colors.white : palette.ink,
+                      ),
+                      onSelected: (_) => setState(() => _group = group),
+                    ),
                   ),
               ],
             ),
+          ),
+          Expanded(
+            child: found.isEmpty
+                ? const Gutter(
+                    top: 20,
+                    child: Text('No station matches that name.'),
+                  )
+                : ListView.builder(
+                    itemCount: found.length,
+                    itemBuilder: (context, i) => ListRow(
+                      title: stations[found[i]],
+                      subtitle: linesAt(found[i]),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).pop(found[i]),
+                    ),
+                  ),
           ),
         ],
       ),
@@ -217,46 +240,54 @@ class _StationPickerState extends State<StationPicker> {
   }
 }
 
+/// Draws the chosen route, with a ring at each change of train.
 class _LineMap extends CustomPainter {
-  _LineMap(this.from, this.to);
+  _LineMap(this.route);
 
-  final int from, to;
+  final TrainRoute route;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final gap = (size.width - 48) / (stations.length - 1);
-    Offset at(int i) => Offset(24 + i * gap, 74 - math.sin(i * 0.75) * 26);
-    final low = math.min(from, to), high = math.max(from, to);
+    final path = route.path;
+    if (path.length < 2) return;
+    final last = path.length - 1;
+    Offset at(double t) =>
+        Offset(40 + t * (size.width - 80), 74 - math.sin(t * 5.5) * 24);
 
-    void line(int a, int b, Color color) {
-      final path = Path()..moveTo(at(a).dx, at(a).dy);
-      for (var i = a + 1; i <= b; i++) {
-        path.lineTo(at(i).dx, at(i).dy);
-      }
-      canvas.drawPath(
-        path,
-        Paint()
-          ..color = color
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 10
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round,
-      );
+    final curve = Path()..moveTo(at(0).dx, at(0).dy);
+    for (var i = 1; i <= 60; i++) {
+      curve.lineTo(at(i / 60).dx, at(i / 60).dy);
     }
+    canvas.drawPath(
+      curve,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 10
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
 
-    line(0, stations.length - 1, Palette.redDark);
-    line(low, high, Colors.white);
     final white = Paint()..color = Colors.white;
-    for (var i = 0; i < stations.length; i++) {
-      final isEnd = i == low || i == high;
-      canvas.drawCircle(at(i), isEnd ? 12 : 4, white);
-      if (isEnd) canvas.drawCircle(at(i), 8, Paint()..color = Palette.plum);
+    final plum = Paint()..color = Palette.plum;
+    final dot = last > 30 ? 1.5 : 3.0;
+    for (var i = 0; i <= last; i++) {
+      final p = at(i / last);
+      if (i == 0 || i == last) {
+        canvas.drawCircle(p, 12, white);
+        canvas.drawCircle(p, 8, plum);
+      } else if (route.changes.contains(path[i])) {
+        canvas.drawCircle(p, 9, white);
+        canvas.drawCircle(p, 5, plum);
+      } else {
+        canvas.drawCircle(p, dot, Paint()..color = Palette.red);
+      }
     }
 
-    void label(int i, double dy) {
+    void label(String name, Offset p, double dy) {
       final text = TextPainter(
         text: TextSpan(
-          text: stations[i],
+          text: name,
           style: const TextStyle(
             color: Colors.white,
             fontSize: 15,
@@ -265,16 +296,16 @@ class _LineMap extends CustomPainter {
         ),
         textDirection: TextDirection.ltr,
       )..layout();
-      final x = (at(i).dx - text.width / 2)
-          .clamp(12.0, math.max(12.0, size.width - text.width - 12))
+      final x = (p.dx - text.width / 2)
+          .clamp(20.0, math.max(20.0, size.width - text.width - 20))
           .toDouble();
-      text.paint(canvas, Offset(x, at(i).dy + dy));
+      text.paint(canvas, Offset(x, p.dy + dy));
     }
 
-    label(low, -34);
-    label(high, 16);
+    label(stations[path.first], at(0), 18);
+    label(stations[path.last], at(1), -36);
   }
 
   @override
-  bool shouldRepaint(_LineMap old) => old.from != from || old.to != to;
+  bool shouldRepaint(_LineMap old) => old.route != route;
 }

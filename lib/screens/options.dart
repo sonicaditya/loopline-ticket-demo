@@ -13,8 +13,8 @@ class OptionsScreen extends StatelessWidget {
     final s = AppScope.of(context);
     return AppPage(
       title: s.isPass ? 'Travel pass' : 'Your ticket',
-      subtitle: '${stations[s.from]} to ${stations[s.to]}, '
-          '${s.stops} ${s.stops == 1 ? 'stop' : 'stops'}',
+      subtitle: '${stations[s.from]} to ${stations[s.to]}\n'
+          '${s.route.summary}',
       children: [
         const SectionTitle('Train'),
         Choices(
