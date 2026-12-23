@@ -11,7 +11,8 @@ flutter pub get
 flutter run
 ```
 
-The first command generates the platform folders, which are not in the repo.
+The first command generates the platform folders, which are not in the repo. It
+may also add a stock `test/widget_test.dart`; delete that file.
 
 ## Hosting
 
